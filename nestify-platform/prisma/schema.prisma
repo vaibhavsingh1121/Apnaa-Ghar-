@@ -1,0 +1,838 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                      String                @id @default(uuid())
+  email                   String                @unique
+  phone                   String                @unique
+  passwordHash            String
+  role                    UserRole
+  firstName               String
+  lastName                String
+  avatar                  String?
+  emailVerified           Boolean               @default(false)
+  emailVerificationToken  String?
+  emailVerificationExpiry DateTime?
+  phoneVerified           Boolean               @default(false)
+  phoneVerificationCode   String?
+  phoneVerificationExpiry DateTime?
+  passwordResetToken      String?
+  passwordResetExpiry     DateTime?
+  active                  Boolean               @default(true)
+  referralCode            String                @unique @default(uuid())
+  referredBy              String?
+  createdAt               DateTime              @default(now())
+  updatedAt               DateTime              @updatedAt
+  lastLoginAt             DateTime?
+  auditLogs               AuditLog[]
+  sentMessages            ChatMessage[]
+  complaints              Complaint[]           @relation("Complainant")
+  resolvedComplaints      Complaint[]           @relation("Resolver")
+  documents               Document[]
+  favorites               Favorite[]
+  foodSubscriptions       FoodSubscription[]
+  foodVendor              FoodVendor?
+  landlordMaintenanceReqs MaintenanceRequest[]  @relation("LandlordMaintenance")
+  tenantMaintenanceReqs   MaintenanceRequest[]  @relation("TenantMaintenance")
+  notifications           Notification[]
+  paymentsAsPayer         Payment[]             @relation("PayerPayments")
+  paymentsAsRecipient     Payment[]             @relation("RecipientPayments")
+  properties              Property[]
+  referralsAsReferred     Referral[]            @relation("Referred")
+  referralsAsReferrer     Referral[]            @relation("Referrer")
+  reviews                 Review[]
+  receivedConnections     RoommateConnection[]  @relation("Recipient")
+  sentConnections         RoommateConnection[]  @relation("Requester")
+  roommateProfile         RoommateProfile?
+  savedSearches           SavedSearch[]
+  reviewedVerifications   VerificationRequest[] @relation("Reviewer")
+  submittedVerifications  VerificationRequest[] @relation("Submitter")
+  landlordBookings        VisitBooking[]        @relation("LandlordBookings")
+  tenantBookings          VisitBooking[]        @relation("TenantBookings")
+
+  @@index([email])
+  @@index([phone])
+  @@index([role])
+}
+
+model Property {
+  id                   String                 @id @default(uuid())
+  landlordId           String
+  title                String
+  description          String
+  type                 PropertyType
+  rent                 Float
+  deposit              Float
+  address              String
+  city                 String
+  state                String
+  pincode              String
+  latitude             Float
+  longitude            Float
+  genderPreference     GenderPreference
+  furnished            Boolean
+  foodAvailable        Boolean
+  status               PropertyStatus         @default(DRAFT)
+  verified             Boolean                @default(false)
+  verifiedAt           DateTime?
+  verifiedBy           String?
+  featured             Boolean                @default(false)
+  views                Int                    @default(0)
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  documents            Document[]
+  favorites            Favorite[]
+  maintenanceRequests  MaintenanceRequest[]
+  nearbyPlaces         NearbyPlace[]
+  landlord             User                   @relation(fields: [landlordId], references: [id], onDelete: Cascade)
+  amenities            PropertyAmenity[]
+  availability         PropertyAvailability[]
+  images               PropertyImage[]
+  reviews              Review[]               @relation("PropertyReviews")
+  verificationRequests VerificationRequest[]
+  visitBookings        VisitBooking[]
+
+  @@index([landlordId])
+  @@index([type])
+  @@index([city])
+  @@index([status])
+  @@index([verified])
+}
+
+model PropertyImage {
+  id         String   @id @default(uuid())
+  propertyId String
+  url        String
+  thumbnail  String
+  caption    String?
+  order      Int
+  isPrimary  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+}
+
+model PropertyAmenity {
+  id         String          @id @default(uuid())
+  propertyId String
+  name       String
+  category   AmenityCategory
+  icon       String?
+  property   Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+}
+
+model PropertyAvailability {
+  id         String   @id @default(uuid())
+  propertyId String
+  date       DateTime @db.Date
+  available  Boolean
+  note       String?
+  createdAt  DateTime @default(now())
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([propertyId, date])
+  @@index([propertyId])
+}
+
+model NearbyPlace {
+  id          String        @id @default(uuid())
+  propertyId  String
+  name        String
+  category    PlaceCategory
+  distance    Float
+  walkingTime Int?
+  property    Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+}
+
+model FoodVendor {
+  id                   String                @id @default(uuid())
+  userId               String                @unique
+  businessName         String
+  description          String
+  logo                 String?
+  licenseNumber        String
+  hygieneCertificate   String
+  address              String
+  city                 String
+  state                String
+  pincode              String
+  verified             Boolean               @default(false)
+  verifiedAt           DateTime?
+  verifiedBy           String?
+  active               Boolean               @default(true)
+  rating               Float                 @default(0)
+  totalReviews         Int                   @default(0)
+  totalSubscribers     Int                   @default(0)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  dailyMenus           DailyMenu[]
+  documents            Document[]
+  favorites            Favorite[]
+  foodSubscriptions    FoodSubscription[]
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealPlans            MealPlan[]
+  reviews              Review[]              @relation("VendorReviews")
+  verificationRequests VerificationRequest[]
+
+  @@index([userId])
+  @@index([city])
+  @@index([verified])
+}
+
+model MealPlan {
+  id                String             @id @default(uuid())
+  vendorId          String
+  name              String
+  description       String
+  price             Float
+  duration          MealPlanDuration
+  mealTypes         MealType[]
+  vegetarian        Boolean            @default(false)
+  vegan             Boolean            @default(false)
+  glutenFree        Boolean            @default(false)
+  images            String[]
+  active            Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  foodSubscriptions FoodSubscription[]
+  vendor            FoodVendor         @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId])
+  @@index([active])
+}
+
+model DailyMenu {
+  id          String     @id @default(uuid())
+  vendorId    String
+  date        DateTime   @db.Date
+  mealType    MealType
+  items       String[]
+  description String
+  images      String[]
+  published   Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  vendor      FoodVendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@unique([vendorId, date, mealType])
+  @@index([vendorId])
+}
+
+model FoodSubscription {
+  id                  String             @id @default(uuid())
+  tenantId            String
+  vendorId            String
+  mealPlanId          String
+  startDate           DateTime           @db.Date
+  endDate             DateTime           @db.Date
+  deliveryAddress     String
+  dietaryPreferences  String?
+  specialInstructions String?
+  status              SubscriptionStatus
+  autoRenew           Boolean            @default(false)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  mealPlan            MealPlan           @relation(fields: [mealPlanId], references: [id])
+  tenant              User               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  vendor              FoodVendor         @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  orders              Order[]
+  payments            Payment[]
+
+  @@index([tenantId])
+  @@index([vendorId])
+  @@index([status])
+}
+
+model Order {
+  id              String           @id @default(uuid())
+  subscriptionId  String
+  date            DateTime         @db.Date
+  mealType        MealType
+  status          OrderStatus      @default(PENDING)
+  deliveryAddress String
+  deliveredAt     DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  subscription    FoodSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId])
+  @@index([date])
+}
+
+model VisitBooking {
+  id               String      @id @default(uuid())
+  tenantId         String
+  propertyId       String
+  landlordId       String
+  requestedDate    DateTime    @db.Date
+  requestedTime    String
+  status           VisitStatus @default(PENDING)
+  tenantNote       String?
+  landlordResponse String?
+  confirmedDate    DateTime?   @db.Date
+  confirmedTime    String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  landlord         User        @relation("LandlordBookings", fields: [landlordId], references: [id])
+  property         Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenant           User        @relation("TenantBookings", fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([propertyId])
+  @@index([landlordId])
+  @@index([status])
+}
+
+model MaintenanceRequest {
+  id            String             @id @default(uuid())
+  tenantId      String
+  propertyId    String
+  landlordId    String
+  title         String
+  description   String
+  category      String
+  urgency       MaintenanceUrgency
+  status        MaintenanceStatus  @default(PENDING)
+  images        String[]
+  landlordNotes String?
+  resolvedAt    DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  landlord      User               @relation("LandlordMaintenance", fields: [landlordId], references: [id])
+  property      Property           @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  tenant        User               @relation("TenantMaintenance", fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([propertyId])
+  @@index([landlordId])
+  @@index([status])
+}
+
+model Payment {
+  id                   String            @id @default(uuid())
+  payerId              String
+  recipientId          String
+  amount               Float
+  currency             String            @default("INR")
+  type                 PaymentType
+  status               PaymentStatus     @default(PENDING)
+  paymentMethod        PaymentMethod
+  gatewayTransactionId String?
+  gatewayResponse      String?
+  propertyId           String?
+  subscriptionId       String?
+  receiptUrl           String?
+  paidAt               DateTime?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  payer                User              @relation("PayerPayments", fields: [payerId], references: [id])
+  recipient            User              @relation("RecipientPayments", fields: [recipientId], references: [id])
+  subscription         FoodSubscription? @relation(fields: [subscriptionId], references: [id])
+
+  @@index([payerId])
+  @@index([recipientId])
+  @@index([status])
+  @@index([type])
+}
+
+model Review {
+  id               String           @id @default(uuid())
+  reviewerId       String
+  entityType       ReviewEntityType
+  propertyId       String?
+  foodVendorId     String?
+  rating           Int
+  title            String
+  content          String
+  images           String[]
+  landlordResponse String?
+  vendorResponse   String?
+  helpful          Int              @default(0)
+  verified         Boolean          @default(false)
+  editedAt         DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  vendor           FoodVendor?      @relation("VendorReviews", fields: [foodVendorId], references: [id], onDelete: Cascade)
+  property         Property?        @relation("PropertyReviews", fields: [propertyId], references: [id], onDelete: Cascade)
+  reviewer         User             @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@index([reviewerId])
+  @@index([propertyId])
+  @@index([foodVendorId])
+}
+
+model ChatConversation {
+  id                 String        @id @default(uuid())
+  participants       String[]
+  lastMessageAt      DateTime      @default(now())
+  lastMessagePreview String?
+  propertyContext    String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  messages           ChatMessage[]
+
+  @@index([participants])
+}
+
+model ChatMessage {
+  id             String           @id @default(uuid())
+  conversationId String
+  senderId       String
+  content        String
+  messageType    MessageType      @default(TEXT)
+  attachments    String[]
+  status         MessageStatus    @default(SENT)
+  readAt         DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User             @relation(fields: [senderId], references: [id])
+
+  @@index([conversationId])
+  @@index([senderId])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  content   String
+  actionUrl String?
+  read      Boolean          @default(false)
+  readAt    DateTime?
+  emailSent Boolean          @default(false)
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([read])
+  @@index([type])
+}
+
+model RoommateProfile {
+  id                 String           @id @default(uuid())
+  userId             String           @unique
+  bio                String
+  age                Int
+  occupation         String
+  budgetMin          Float
+  budgetMax          Float
+  preferredLocations String[]
+  propertyTypes      PropertyType[]
+  gender             GenderPreference
+  smoking            Boolean
+  drinking           Boolean
+  pets               Boolean
+  lifestyle          Lifestyle
+  interests          String[]
+  status             RoommateStatus   @default(ACTIVELY_LOOKING)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+}
+
+model RoommateConnection {
+  id          String           @id @default(uuid())
+  requesterId String
+  recipientId String
+  status      ConnectionStatus @default(PENDING)
+  message     String
+  respondedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  recipient   User             @relation("Recipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  requester   User             @relation("Requester", fields: [requesterId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, recipientId])
+  @@index([requesterId])
+  @@index([recipientId])
+}
+
+model VerificationRequest {
+  id              String             @id @default(uuid())
+  requestType     VerificationType
+  propertyId      String?
+  foodVendorId    String?
+  submittedBy     String
+  status          VerificationStatus @default(PENDING)
+  documents       String[]
+  reviewedBy      String?
+  reviewNotes     String?
+  rejectionReason String?
+  reviewedAt      DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  vendor          FoodVendor?        @relation(fields: [foodVendorId], references: [id], onDelete: Cascade)
+  property        Property?          @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  reviewer        User?              @relation("Reviewer", fields: [reviewedBy], references: [id])
+  submitter       User               @relation("Submitter", fields: [submittedBy], references: [id])
+
+  @@index([status])
+  @@index([requestType])
+}
+
+model Complaint {
+  id                String            @id @default(uuid())
+  complainantId     String
+  category          ComplaintCategory
+  subject           String
+  description       String
+  relatedEntityType String?
+  relatedEntityId   String?
+  status            ComplaintStatus   @default(NEW)
+  assignedTo        String?
+  resolutionNotes   String?
+  resolvedBy        String?
+  resolvedAt        DateTime?
+  resolutionTime    Int?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  complainant       User              @relation("Complainant", fields: [complainantId], references: [id])
+  resolver          User?             @relation("Resolver", fields: [resolvedBy], references: [id])
+
+  @@index([complainantId])
+  @@index([status])
+  @@index([category])
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  performedBy String
+  action      String
+  entityType  String
+  entityId    String
+  changes     String?
+  ipAddress   String
+  userAgent   String
+  timestamp   DateTime @default(now())
+  user        User     @relation(fields: [performedBy], references: [id])
+
+  @@index([performedBy])
+  @@index([entityType])
+  @@index([timestamp])
+}
+
+model SecurityEvent {
+  id         String            @id @default(uuid())
+  eventType  SecurityEventType
+  userId     String?
+  username   String?
+  ipAddress  String
+  userAgent  String
+  details    String?
+  resolved   Boolean           @default(false)
+  resolvedBy String?
+  resolvedAt DateTime?
+  createdAt  DateTime          @default(now())
+
+  @@index([eventType])
+  @@index([ipAddress])
+  @@index([resolved])
+}
+
+model Favorite {
+  id           String             @id @default(uuid())
+  userId       String
+  entityType   FavoriteEntityType
+  propertyId   String?
+  foodVendorId String?
+  createdAt    DateTime           @default(now())
+  vendor       FoodVendor?        @relation(fields: [foodVendorId], references: [id], onDelete: Cascade)
+  property     Property?          @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, entityType, propertyId])
+  @@unique([userId, entityType, foodVendorId])
+  @@index([userId])
+}
+
+model SavedSearch {
+  id                   String     @id @default(uuid())
+  userId               String
+  name                 String
+  searchType           SearchType
+  filters              String
+  notificationsEnabled Boolean    @default(false)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+  user                 User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Document {
+  id                String       @id @default(uuid())
+  uploadedBy        String
+  relatedEntityType String
+  relatedEntityId   String
+  propertyId        String?
+  foodVendorId      String?
+  documentType      DocumentType
+  fileName          String
+  fileUrl           String
+  fileSize          Int
+  mimeType          String
+  encrypted         Boolean      @default(false)
+  sharedWith        String[]
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  vendor            FoodVendor?  @relation(fields: [foodVendorId], references: [id], onDelete: Cascade)
+  property          Property?    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  uploader          User         @relation(fields: [uploadedBy], references: [id])
+
+  @@index([uploadedBy])
+  @@index([relatedEntityType])
+}
+
+model Referral {
+  id             String         @id @default(uuid())
+  referrerId     String
+  referredUserId String
+  status         ReferralStatus @default(PENDING)
+  rewardAmount   Float
+  rewardCredited Boolean        @default(false)
+  creditedAt     DateTime?
+  qualifiedAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  referredUser   User           @relation("Referred", fields: [referredUserId], references: [id])
+  referrer       User           @relation("Referrer", fields: [referrerId], references: [id])
+
+  @@index([referrerId])
+  @@index([referredUserId])
+  @@index([status])
+}
+
+enum UserRole {
+  TENANT
+  LANDLORD
+  FOOD_VENDOR
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum PropertyType {
+  PG
+  APARTMENT
+  STUDENT_HOUSING
+  FAMILY_HOME
+}
+
+enum PropertyStatus {
+  DRAFT
+  PENDING_VERIFICATION
+  ACTIVE
+  OCCUPIED
+  INACTIVE
+}
+
+enum GenderPreference {
+  MALE
+  FEMALE
+  ANY
+}
+
+enum AmenityCategory {
+  BASIC
+  COMFORT
+  SAFETY
+  RECREATION
+}
+
+enum PlaceCategory {
+  COLLEGE
+  HOSPITAL
+  MARKET
+  TRANSPORT
+  RESTAURANT
+}
+
+enum MealPlanDuration {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+  EXPIRED
+}
+
+enum OrderStatus {
+  PENDING
+  PREPARED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum VisitStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum MaintenanceStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum MaintenanceUrgency {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentType {
+  RENT
+  FOOD_SUBSCRIPTION
+  SECURITY_DEPOSIT
+}
+
+enum PaymentMethod {
+  UPI
+  CREDIT_CARD
+  DEBIT_CARD
+  NET_BANKING
+}
+
+enum ReviewEntityType {
+  PROPERTY
+  FOOD_VENDOR
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+}
+
+enum NotificationType {
+  MESSAGE
+  BOOKING
+  PAYMENT
+  VERIFICATION
+  MAINTENANCE
+  SUBSCRIPTION
+  REVIEW
+  ANNOUNCEMENT
+}
+
+enum RoommateStatus {
+  ACTIVELY_LOOKING
+  FOUND_ROOMMATE
+  INACTIVE
+}
+
+enum Lifestyle {
+  EARLY_BIRD
+  NIGHT_OWL
+  FLEXIBLE
+}
+
+enum ConnectionStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum VerificationType {
+  PROPERTY
+  VENDOR
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ComplaintCategory {
+  PROPERTY_ISSUE
+  FOOD_QUALITY
+  PAYMENT_DISPUTE
+  BEHAVIOR
+  OTHER
+}
+
+enum ComplaintStatus {
+  NEW
+  IN_REVIEW
+  RESOLVED
+  CLOSED
+  ESCALATED
+}
+
+enum SecurityEventType {
+  FAILED_LOGIN
+  SUCCESSFUL_LOGIN
+  IP_BLOCKED
+  PASSWORD_RESET
+  SESSION_TERMINATED
+  SUSPICIOUS_ACTIVITY
+}
+
+enum FavoriteEntityType {
+  PROPERTY
+  FOOD_VENDOR
+}
+
+enum SearchType {
+  PROPERTY
+  FOOD_VENDOR
+}
+
+enum DocumentType {
+  LEASE_AGREEMENT
+  IDENTITY_PROOF
+  RENT_RECEIPT
+  OWNERSHIP_DOC
+  FOOD_LICENSE
+  HYGIENE_CERT
+  OTHER
+}
+
+enum ReferralStatus {
+  PENDING
+  QUALIFIED
+  REWARDED
+}
