@@ -29,7 +29,7 @@ export enum TokenType {
  */
 export const TOKEN_EXPIRATION = {
   EMAIL_VERIFICATION: 24 * 60 * 60 * 1000, // 24 hours
-  PASSWORD_RESET: 24 * 60 * 60 * 1000, // 24 hours
+  PASSWORD_RESET: 1 * 60 * 60 * 1000, // 1 hour
   PHONE_VERIFICATION: 10 * 60 * 1000, // 10 minutes
 } as const;
 

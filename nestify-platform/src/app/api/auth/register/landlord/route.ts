@@ -28,6 +28,7 @@ import {
 } from "@/lib/validation";
 import { generateEmailVerificationToken } from "@/lib/tokens";
 import { uploadImage, validateDocument } from "@/lib/storage";
+import { sendVerificationEmail } from "@/lib/email";
 import { z } from "zod";
 
 /**
@@ -51,7 +52,7 @@ const landlordRegistrationSchema = z.object({
     .string()
     .min(1, "Password is required")
     .min(8, "Password must be at least 8 characters long"),
-  referralCode: z.string().optional(),
+  referralCode: z.string().nullable().optional(),
 });
 
 /**
@@ -104,6 +105,8 @@ export async function POST(request: NextRequest) {
       password: formData.get("password") as string,
       referralCode: formData.get("referralCode") as string | undefined,
     };
+
+    // Debug: registration data (useful for tests)
 
     // Extract document files
     const documentFiles: File[] = [];
@@ -168,6 +171,8 @@ export async function POST(request: NextRequest) {
         );
       }
     }
+
+    
 
     // Validate form data
     const validationResult = landlordRegistrationSchema.safeParse(data);
@@ -283,8 +288,8 @@ export async function POST(request: NextRequest) {
 
     // Generate email verification token
     const {
-      token: emailVerificationToken,
-      expiresAt: emailVerificationExpiry,
+      token: verificationToken,
+      expiresAt: verificationTokenExpiry,
     } = generateEmailVerificationToken();
 
     // Handle referral code validation if provided
@@ -348,8 +353,8 @@ export async function POST(request: NextRequest) {
           lastName,
           emailVerified: false,
           phoneVerified: false,
-          emailVerificationToken,
-          emailVerificationExpiry,
+          verificationToken,
+          verificationTokenExpiry,
           referredBy: referredByUserId,
           active: true,
         },
@@ -410,9 +415,38 @@ export async function POST(request: NextRequest) {
       return { user, verificationRequest };
     });
 
-    // TODO: Task 11.1 - Send verification email using email service
-    // For now, we'll just generate the token and store it
-    // The email will be sent in the next task when email service is set up
+    // Log security event for successful registration
+    try {
+      await prisma.securityEvent.create({
+        data: {
+          userId: result.user.id,
+          eventType: 'REGISTRATION',
+          ipAddress: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown',
+          userAgent: request.headers.get('user-agent') || 'unknown',
+          metadata: {
+            role: 'LANDLORD',
+            documentsUploaded: uploadedDocuments.length,
+          },
+        },
+      });
+    } catch (securityLogError) {
+      console.error('Failed to log security event:', securityLogError);
+      // Don't fail registration if security logging fails
+    }
+
+    // Send verification email (non-blocking - don't fail registration if email fails)
+    try {
+      await sendVerificationEmail(
+        result.user.email,
+        `${result.user.firstName} ${result.user.lastName}`,
+        verificationToken,
+        'LANDLORD'
+      );
+    } catch (emailError) {
+      console.error('Failed to send verification email:', emailError);
+      // Continue with registration success even if email fails
+      // User can request a new verification email later
+    }
 
     // Return success response
     return NextResponse.json(

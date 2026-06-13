@@ -19,7 +19,11 @@ const BASE_URL = process.env.NEXTAUTH_URL || 'http://localhost:3000';
 
 // Initialize SendGrid if API key is available
 if (SENDGRID_API_KEY) {
-  sgMail.setApiKey(SENDGRID_API_KEY);
+  try {
+    sgMail.setApiKey(SENDGRID_API_KEY);
+  } catch (e) {
+    console.warn('⚠️ Failed to set SendGrid API key:', e instanceof Error ? e.message : String(e));
+  }
 } else {
   console.warn('⚠️ SENDGRID_API_KEY is not configured. Email functionality will not work.');
 }
@@ -564,7 +568,7 @@ export async function sendEmail(data: EmailData): Promise<{ success: boolean; er
 
     await sgMail.send(msg);
 
-    console.log(`✅ Email sent successfully to ${data.to}`);
+    // Email sent successfully (silent in test runs)
     return { success: true };
 
   } catch (error) {

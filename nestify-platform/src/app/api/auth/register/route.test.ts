@@ -72,8 +72,8 @@ describe("POST /api/auth/register", () => {
 
     expect(user).toBeDefined();
     expect(user?.emailVerified).toBe(false);
-    expect(user?.emailVerificationToken).toBeDefined();
-    expect(user?.emailVerificationExpiry).toBeDefined();
+    expect(user?.verificationToken).toBeDefined();
+    expect(user?.verificationTokenExpiry).toBeDefined();
     expect(user?.passwordHash).toBeDefined();
     expect(user?.phone).toBe("9876543210");
   });
@@ -392,13 +392,13 @@ describe("POST /api/auth/register", () => {
       where: { email: "john@test.com" },
     });
 
-    expect(user?.emailVerificationToken).toBeDefined();
-    expect(user?.emailVerificationToken?.length).toBeGreaterThan(0);
-    expect(user?.emailVerificationExpiry).toBeDefined();
-    expect(user?.emailVerificationExpiry).toBeInstanceOf(Date);
+    expect(user?.verificationToken).toBeDefined();
+    expect(user?.verificationToken?.length).toBeGreaterThan(0);
+    expect(user?.verificationTokenExpiry).toBeDefined();
+    expect(user?.verificationTokenExpiry).toBeInstanceOf(Date);
 
     // Verify expiry is in the future (should be ~24 hours)
-    const expiryTime = user?.emailVerificationExpiry?.getTime() || 0;
+    const expiryTime = user?.verificationTokenExpiry?.getTime() || 0;
     const now = Date.now();
     const twentyThreeHours = 23 * 60 * 60 * 1000;
     const twentyFiveHours = 25 * 60 * 60 * 1000;

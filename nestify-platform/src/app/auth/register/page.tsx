@@ -69,7 +69,6 @@ export default function RegisterPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Registration:", { role: selectedRole, ...formData });
     // Registration logic will be implemented
   };
 

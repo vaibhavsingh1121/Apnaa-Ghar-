@@ -18,7 +18,8 @@ export default function RoleSelectionPage() {
       description: "Find your perfect home and food subscriptions",
       color: "from-blue-500 to-blue-600",
       badge: "Popular",
-      route: "/auth/register?role=tenant",
+      loginRoute: "/auth/login/tenant",
+      registerRoute: "/auth/register?role=tenant",
     },
     {
       value: "LANDLORD",
@@ -27,7 +28,8 @@ export default function RoleSelectionPage() {
       description: "List and manage your rental properties",
       color: "from-green-500 to-green-600",
       badge: "Popular",
-      route: "/auth/register?role=landlord",
+      loginRoute: "/auth/login/landlord",
+      registerRoute: "/auth/register?role=landlord",
     },
     {
       value: "FOOD_VENDOR",
@@ -35,7 +37,8 @@ export default function RoleSelectionPage() {
       title: "Food Vendor",
       description: "Offer meal plans and food subscriptions",
       color: "from-orange-500 to-orange-600",
-      route: "/auth/register?role=food-vendor",
+      loginRoute: "/auth/login/food-vendor",
+      registerRoute: "/auth/register?role=food-vendor",
     },
     {
       value: "ADMIN",
@@ -43,7 +46,8 @@ export default function RoleSelectionPage() {
       title: "Admin",
       description: "Manage platform content and verify listings",
       color: "from-purple-500 to-purple-600",
-      route: "/auth/register?role=admin",
+      loginRoute: "/auth/login/admin",
+      registerRoute: "/auth/register?role=admin",
     },
     {
       value: "SUPER_ADMIN",
@@ -51,12 +55,13 @@ export default function RoleSelectionPage() {
       title: "Super Admin",
       description: "Full platform administration and analytics",
       color: "from-red-500 to-red-600",
-      route: "/auth/register?role=super-admin",
+      loginRoute: "/auth/login/super-admin",
+      registerRoute: "/auth/register?role=super-admin",
     },
   ];
 
-  const handleRoleSelect = (route: string) => {
-    router.push(route);
+  const handleRoleSelect = (loginRoute: string) => {
+    router.push(loginRoute);
   };
 
   return (
@@ -100,7 +105,7 @@ export default function RoleSelectionPage() {
           </div>
 
           {/* Role Cards Grid */}
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
             {roles.map((role) => {
               const Icon = role.icon;
               const isPopular = role.badge === "Popular";
@@ -109,20 +114,24 @@ export default function RoleSelectionPage() {
                 <Card
                   key={role.value}
                   className={`group relative cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-2xl ${
-                    isPopular ? "border-2 border-orange-300 dark:border-orange-700" : ""
+                    isPopular 
+                      ? "border-2 border-orange-300 dark:border-orange-700 md:col-span-2 lg:col-span-2" 
+                      : ""
                   }`}
-                  onClick={() => handleRoleSelect(role.route)}
+                  onClick={() => handleRoleSelect(role.registerRoute)}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      handleRoleSelect(role.route);
+                      handleRoleSelect(role.registerRoute);
                     }
                   }}
-                  aria-label={`Select ${role.title} role`}
+                  aria-label={`Select ${role.title} Role`}
                 >
-                  <CardContent className="flex flex-col items-center p-6 text-center">
+                  <CardContent className={`flex flex-col items-center text-center ${
+                    isPopular ? "p-8" : "p-6"
+                  }`}>
                     {/* Popular Badge */}
                     {role.badge && (
                       <Badge className="mb-4 bg-orange-100 px-3 py-1 text-orange-700 dark:bg-orange-950 dark:text-orange-400">
@@ -132,27 +141,35 @@ export default function RoleSelectionPage() {
 
                     {/* Role Icon */}
                     <div
-                      className={`mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br ${role.color} text-white shadow-lg transition-transform duration-300 group-hover:scale-110`}
+                      className={`mb-5 flex items-center justify-center rounded-full bg-gradient-to-br ${role.color} text-white shadow-lg transition-transform duration-300 group-hover:scale-110 ${
+                        isPopular ? "h-24 w-24" : "h-20 w-20"
+                      }`}
                     >
-                      <Icon className="h-10 w-10" aria-hidden="true" />
+                      <Icon className={isPopular ? "h-12 w-12" : "h-10 w-10"} aria-hidden="true" />
                     </div>
 
                     {/* Role Title */}
-                    <h3 className="mb-3 text-xl font-semibold text-zinc-900 dark:text-zinc-50">
+                    <h3 className={`mb-3 font-semibold text-zinc-900 dark:text-zinc-50 ${
+                      isPopular ? "text-2xl" : "text-xl"
+                    }`}>
                       {role.title}
                     </h3>
 
                     {/* Role Description */}
-                    <p className="mb-4 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                    <p className={`mb-4 leading-relaxed text-zinc-600 dark:text-zinc-400 ${
+                      isPopular ? "text-base" : "text-sm"
+                    }`}>
                       {role.description}
                     </p>
 
                     {/* Select Button */}
                     <Button
-                      className={`mt-2 w-full bg-gradient-to-r ${role.color} text-white transition-all hover:shadow-lg`}
+                      className={`mt-2 w-full bg-gradient-to-r ${role.color} text-white transition-all hover:shadow-lg ${
+                        isPopular ? "py-6 text-base" : ""
+                      }`}
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleRoleSelect(role.route);
+                        handleRoleSelect(role.registerRoute);
                       }}
                     >
                       Select {role.title}
@@ -166,12 +183,9 @@ export default function RoleSelectionPage() {
           {/* Footer Text */}
           <div className="mt-12 text-center">
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              Already have an account?{" "}
-              <Link
-                href="/auth/login"
-                className="font-semibold text-orange-600 hover:underline dark:text-orange-400"
-              >
-                Login here
+              Already have an account? {" "}
+              <Link href="/auth/login" className="font-semibold text-orange-600 hover:underline dark:text-orange-400">
+                login here
               </Link>
             </p>
           </div>

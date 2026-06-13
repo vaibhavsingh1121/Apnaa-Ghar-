@@ -196,7 +196,7 @@ The Nestify Platform is a comprehensive multi-role rental housing and food subsc
     - Implement verification email template
     - _Requirements: 7.7 (Verification email), 28.1 (Email notifications)_
   
-  - [-] 11.2 Create email verification endpoints
+  - [x] 11.2 Create email verification endpoints
     - Implement /api/auth/verify-email endpoint
     - Generate secure verification tokens
     - Handle token expiration (24 hours)
@@ -212,13 +212,13 @@ The Nestify Platform is a comprehensive multi-role rental housing and food subsc
   - _Requirements: 25.5 (Password reset logging)_
 
 - [ ] 13. Create authentication UI components
-  - [-] 13.1 Build role selection page (/auth/role-selection)
+  - [x] 13.1 Build role selection page (/auth/role-selection)
     - Create role cards for 5 user types
     - Implement role selection routing
     - Style with visual hierarchy (Tenant/Landlord prominent)
     - _Requirements: 6.1 (Role selection display)_
   
-  - [-] 13.2 Build role-specific login pages
+  - [x] 13.2 Build role-specific login pages
     - Create login form component with email/password
     - Implement "Remember me" functionality
     - Add forgot password link
@@ -226,7 +226,7 @@ The Nestify Platform is a comprehensive multi-role rental housing and food subsc
     - Add form validation with error display
     - _Requirements: 6.2-6.4 (Role-specific login and error handling)_
   
-  - [ ] 13.3 Build registration form components
+  - [x] 13.3 Build registration form components
     - Create multi-step registration forms for each role
     - Implement progressive disclosure pattern
     - Add file upload for documents (landlord/vendor)

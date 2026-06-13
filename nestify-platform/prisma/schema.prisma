@@ -17,13 +17,13 @@ model User {
   lastName                String
   avatar                  String?
   emailVerified           Boolean               @default(false)
-  emailVerificationToken  String?
-  emailVerificationExpiry DateTime?
+  verificationToken       String?               // Email verification token
+  verificationTokenExpiry DateTime?             // Email verification expiry
   phoneVerified           Boolean               @default(false)
   phoneVerificationCode   String?
   phoneVerificationExpiry DateTime?
-  passwordResetToken      String?
-  passwordResetExpiry     DateTime?
+  passwordResetToken      String?               // Password reset token
+  passwordResetTokenExpiry DateTime?            // Password reset expiry
   active                  Boolean               @default(true)
   referralCode            String                @unique @default(uuid())
   referredBy              String?

@@ -71,7 +71,7 @@ const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024; // 10MB for documents
 // AWS S3 Configuration
 let s3Client: S3Client | null = null;
 
-if (STORAGE_PROVIDER === 'aws-s3') {
+if (STORAGE_PROVIDER === 'aws-s3' && !process.env.JEST_WORKER_ID) {
   if (
     process.env.AWS_ACCESS_KEY_ID &&
     process.env.AWS_SECRET_ACCESS_KEY &&

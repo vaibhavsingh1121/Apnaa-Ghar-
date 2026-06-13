@@ -173,7 +173,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate email verification token
-    const { token: emailVerificationToken, expiresAt: emailVerificationExpiry } =
+    const { token: verificationToken, expiresAt: verificationTokenExpiry } =
       generateEmailVerificationToken();
 
     // Handle referral code validation if provided
@@ -202,8 +202,8 @@ export async function POST(request: NextRequest) {
         lastName,
         emailVerified: false,
         phoneVerified: false,
-        emailVerificationToken,
-        emailVerificationExpiry,
+        verificationToken,
+        verificationTokenExpiry,
         referredBy: referredByUserId,
         active: true,
       },

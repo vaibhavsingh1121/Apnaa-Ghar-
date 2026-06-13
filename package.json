@@ -1,0 +1,10 @@
+{
+  "name": "apnaa-ghar-root",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "npm --prefix ./nestify-platform run dev",
+    "start": "npm --prefix ./nestify-platform run start",
+    "tunnel": "ngrok http 3000"
+  }
+}
